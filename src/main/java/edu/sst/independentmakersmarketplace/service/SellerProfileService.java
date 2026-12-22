@@ -66,8 +66,7 @@ public class SellerProfileService {
 
     public List<SellerProfileResponse> searchByTag(String tag) {
         String query = Validation.text(tag, "tag", 255);
-        return profiles.findAll().stream()
-                .filter(profile -> profile.getTags().stream().anyMatch(query::equalsIgnoreCase))
+        return profiles.findDistinctByTag(query).stream()
                 .map(this::response)
                 .toList();
     }
@@ -77,8 +76,9 @@ public class SellerProfileService {
         if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             throw new ResponseStatusException(BAD_REQUEST, "Invalid email");
         }
-        boolean taken = profiles.findAll().stream()
-                .anyMatch(p -> p.getEmail().equalsIgnoreCase(email) && !p.getId().equals(currentId));
+        boolean taken = profiles.findByEmailIgnoreCase(email)
+                .filter(profile -> !profile.getId().equals(currentId))
+                .isPresent();
         if (taken) {
             throw new ResponseStatusException(CONFLICT, "Email already in use");
         }

@@ -69,16 +69,14 @@ public class ProductService {
 
     public List<ProductResponse> searchByTag(String tag) {
         String query = Validation.text(tag, "tag", 255);
-        return products.findAll().stream()
-                .filter(product -> product.getTags().stream().anyMatch(query::equalsIgnoreCase))
+        return products.findDistinctByTag(query).stream()
                 .map(this::response)
                 .toList();
     }
 
     public List<ProductResponse> findByOwnerId(Long ownerId) {
         SellerProfile seller = owner(ownerId);
-        return products.findAll().stream()
-                .filter(product -> product.getOwner().getId().equals(seller.getId()))
+        return products.findByOwner_Id(seller.getId()).stream()
                 .map(this::response)
                 .toList();
     }
