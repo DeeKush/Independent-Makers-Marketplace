@@ -43,3 +43,35 @@ replaces the previous tags, so `{"tags":[]}` clears them.
 Email addresses are trimmed and stored in lowercase. Tag searches ignore
 case and match whole tags. Invalid input returns 400, a missing record
 or owner returns 404, and a duplicate email returns 409.
+
+## Verify the API
+
+Lab 02 verification passed on Java 17. All 14 Maven tests passed, including
+the 26 HTTP requests in the restart test.
+
+Run the [HTTP integration test](src/test/java/edu/sst/independentmakersmarketplace/MarketplaceApiTest.java)
+on its own with the following PowerShell command.
+
+```powershell
+.\mvnw.cmd "-Dtest=MarketplaceApiTest" test
+```
+
+The test starts the application on a free loopback port and uses a temporary
+H2 file. No running server or preloaded records are needed. It checks the
+following behavior over HTTP.
+
+| Request | Expected result |
+| --- | --- |
+| POST a seller and a listing | 201 with a generated ID and the submitted fields |
+| GET each collection and each record | 200 with the expected DTO fields |
+| PUT both records | 200 with the replacement fields and original IDs |
+| PATCH one field on each record | 200 with other fields preserved, including fields sent as null |
+| Search for mixed-case tags and partial tags | One exact match or an empty array |
+| List by owner before and after creating a listing | An empty array, then the seller's listing |
+| Send an incomplete PUT or blank product name | 400 |
+| Read a missing record, create under an unknown owner or list by an unknown owner | 404 |
+| Reuse an email with different capitalization | 409 |
+
+The test then closes the application and starts it again against the same
+file. It reads both updated records and verifies the listing still belongs
+to the seller.
