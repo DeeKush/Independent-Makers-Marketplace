@@ -22,4 +22,12 @@ The application stores its H2 database in `./data/marketplace.mv.db`.
 Start it from the same directory to reuse the data. Hibernate creates the tables
 on startup. The tests use a separate in-memory database.
 
-Task 1 covers persistence. HTTP endpoints come in the next task.
+## Controller routes
+
+Both `/api/profiles` and `/api/listings` support POST and GET at the base
+path, GET, PUT and PATCH at `/{id}`, and GET at `/search?tag=ceramics`.
+Use `GET /api/listings/by-owner/1` to list products for seller 1.
+
+Task 2 covers routing and JSON binding. The controller tests use mock
+services. Until the services are implemented, requests that reach a
+service return HTTP 501.
