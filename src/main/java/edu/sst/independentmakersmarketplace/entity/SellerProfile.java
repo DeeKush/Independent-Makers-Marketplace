@@ -30,9 +30,14 @@ public class SellerProfile {
     }
 
     public SellerProfile(String shopName, String email, String description, Set<String> tags) {
+        update(shopName, email, description, tags);
+    }
+
+    public void update(String shopName, String email, String description, Set<String> tags) {
         this.shopName = shopName;
         this.email = email;
         this.description = description;
+        this.tags.clear();
         this.tags.addAll(tags);
     }
 

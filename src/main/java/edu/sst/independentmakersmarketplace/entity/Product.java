@@ -31,8 +31,13 @@ public class Product {
     }
 
     public Product(String name, String description, Set<String> tags, SellerProfile owner) {
+        update(name, description, tags, owner);
+    }
+
+    public void update(String name, String description, Set<String> tags, SellerProfile owner) {
         this.name = name;
         this.description = description;
+        this.tags.clear();
         this.tags.addAll(tags);
         this.owner = owner;
     }

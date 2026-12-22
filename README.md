@@ -28,6 +28,18 @@ Both `/api/profiles` and `/api/listings` support POST and GET at the base
 path, GET, PUT and PATCH at `/{id}`, and GET at `/search?tag=ceramics`.
 Use `GET /api/listings/by-owner/1` to list products for seller 1.
 
-Task 2 covers routing and JSON binding. The controller tests use mock
-services. Until the services are implemented, requests that reach a
-service return HTTP 501.
+## Creating and updating records
+
+Profiles use `shopName`, `email`, `description` and `tags`. Listings use
+`name`, `description`, `tags` and `ownerId`. The owner must be an existing
+profile. Each response includes the generated ID. Listings expose only the
+owner's ID to keep the seller's contact details out of the listing.
+
+POST and PUT require all editable fields. PUT keeps the ID from the URL.
+PATCH leaves omitted fields and explicit `null` values unchanged. For example,
+`{"name":"Tea mug"}` changes only the listing name. A supplied tag array
+replaces the previous tags, so `{"tags":[]}` clears them.
+
+Email addresses are trimmed and stored in lowercase. Tag searches ignore
+case and match whole tags. Invalid input returns 400, a missing record
+or owner returns 404, and a duplicate email returns 409.
