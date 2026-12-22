@@ -6,8 +6,9 @@ Both sellers and products can have multiple tags.
 
 ## Run locally
 
-Use JDK 17 and set `JAVA_HOME` to its installation directory. The Maven wrapper
-downloads Maven on the first run.
+Use JDK 17 and set `JAVA_HOME` to its installation directory. The first run
+needs internet access for the Maven wrapper and dependencies. Spring Boot
+starts on `http://localhost:8080`. H2 runs inside the application.
 
 From the repository root in PowerShell, run
 
@@ -18,17 +19,71 @@ From the repository root in PowerShell, run
 
 On macOS or Linux, use `sh mvnw test` and `sh mvnw spring-boot:run`.
 
-The application stores its H2 database in `./data/marketplace.mv.db`.
-Start it from the same directory to reuse the data. Hibernate creates the tables
-on startup. The tests use a separate in-memory database.
+The JDBC URL `jdbc:h2:file:./data/marketplace` stores records in
+`./data/marketplace.mv.db`. Hibernate creates the tables on startup.
+Stop the application with Ctrl+C and restart from the same directory to
+reuse the data. Tests use isolated in-memory or temporary file databases.
 
-## Controller routes
+## Try the API in Postman
 
-Both `/api/profiles` and `/api/listings` support POST and GET at the base
-path, GET, PUT and PATCH at `/{id}`, and GET at `/search?tag=ceramics`.
-Use `GET /api/listings/by-owner/1` to list products for seller 1.
+1. Start the application and import the [Lab 02 collection](postman/Independent-Makers-Marketplace.postman_collection.json) into Postman.
+2. Keep `baseUrl` at `http://localhost:8080` or change it to your local server address.
+3. Run all 22 requests in order. The collection generates a fresh email and
+   saves the returned `profileId` and `listingId`. No environment is required.
 
-## Creating and updating records
+Each run adds one seller and one listing. The last seven requests check
+expected errors, including a duplicate email and an unknown owner.
+To keep demo data separate, use this startup command in place of the default.
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:./data/demo"
+```
+
+## Endpoint examples
+
+Send JSON bodies with `Content-Type: application/json`. Create a seller with
+`POST /api/profiles`.
+
+```json
+{
+  "shopName": "Clay Studio",
+  "email": "clay@example.test",
+  "description": "Makes ceramic kitchenware",
+  "tags": ["ceramics"]
+}
+```
+
+Use the returned `id` as `ownerId` in `POST /api/listings`. Both creates
+return 201 and include the generated ID in the response.
+
+```json
+{
+  "name": "Glazed tea mug",
+  "description": "Handmade blue stoneware mug",
+  "tags": ["drinkware"],
+  "ownerId": 1
+}
+```
+
+Replace the example IDs with the values from the two responses.
+
+| Operation | Seller profiles | Product listings |
+| --- | --- | --- |
+| List | `GET /api/profiles` | `GET /api/listings` |
+| Retrieve | `GET /api/profiles/1` | `GET /api/listings/1` |
+| Replace | `PUT /api/profiles/1` | `PUT /api/listings/1` |
+| Update fields | `PATCH /api/profiles/1` | `PATCH /api/listings/1` |
+| Search | `GET /api/profiles/search?tag=Ceramics` | `GET /api/listings/search?tag=Drinkware` |
+| List by seller | — | `GET /api/listings/by-owner/1` |
+
+Successful reads and updates return 200. An existing seller without listings
+returns an empty array at the by-owner endpoint.
+
+## DTO and update decisions
+
+Each resource has separate create, replace, patch and response records.
+Request DTOs exclude generated IDs. The service maps entities to response
+DTOs inside a transaction and copies the tags into a set to avoid duplicates.
 
 Profiles use `shopName`, `email`, `description` and `tags`. Listings use
 `name`, `description`, `tags` and `ownerId`. The owner must be an existing
@@ -47,7 +102,9 @@ or owner returns 404, and a duplicate email returns 409.
 ## Verify the API
 
 Lab 02 verification passed on Java 17. All 14 Maven tests passed, including
-the 26 HTTP requests in the restart test.
+the 26 HTTP requests in the restart test. A separate local HTTP replay of
+the Postman collection passed all 22 requests twice against the same H2
+database, including the expected 400, 404 and 409 responses.
 
 Run the [HTTP integration test](src/test/java/edu/sst/independentmakersmarketplace/MarketplaceApiTest.java)
 on its own with the following PowerShell command.
